@@ -1,4 +1,6 @@
 <?php
+require_once get_template_directory() . '/snippets/col-nit-validation.php';
+require_once get_stylesheet_directory() . '/wpml-strings.php';
 
 if ( ! function_exists( 'druo_simple_scripts' ) ) {
     /**
@@ -126,7 +128,7 @@ if ( ! function_exists( 'druo_simple_custom_css' ) ) {
             <?php
         }
     }
-    add_action( 'wp_head', 'druo_simple_custom_css' );
+    add_action( 'wp_head', 'druo_simple_custom_css', 1 );
 }
 
 if ( ! function_exists( 'druo_simple_acf_init' ) ) {
@@ -183,4 +185,50 @@ if ( ! function_exists( 'druo_simple_the_posts_navigation' ) ) {
 add_action( 'init', 'stop_heartbeat', 1 );
 function stop_heartbeat() {
     wp_deregister_script('heartbeat');
+}
+
+if ( ! function_exists( 'druo_iban_field_validation' ) ) {
+    /**
+     * Reject an IBAN that the Validate IBAN Basic API does not report as valid.
+     *
+     * @param array          $result
+     * @param string         $value
+     * @param array          $form
+     * @param \GF_Field|null $field
+     *
+     * @return array
+     */
+    function druo_iban_field_validation( $result, $value, $form, $field ) {
+        $fields  = druo_iban_validated_fields();
+        $form_id = (int) rgar( $form, 'id' );
+        if ( ! $field || ! isset( $fields[ $form_id ] ) || $fields[ $form_id ] !== (int) $field->id ) {
+            return $result;
+        }
+
+        // Never overwrite a failure another rule already reported.
+        if ( empty( $result['is_valid'] ) ) {
+            return $result;
+        }
+
+        $iban = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) $value ) );
+        // An empty value is covered by the field's own required rule.
+        if ( '' === $iban ) {
+            return $result;
+        }
+
+        $validation = druo_iban_api_validate( $iban );
+        // API unreachable / not configured: don't block submissions on our own outage.
+        if ( null === $validation ) {
+            return $result;
+        }
+
+        if ( empty( $validation['result'] ) || 200 !== (int) $validation['result'] ) {
+            $result['is_valid'] = false;
+            $result['message']  = __( 'Please enter a valid IBAN.', 'druo' );
+        }
+
+        return $result;
+    }
+
+    add_filter( 'gform_field_validation', 'druo_iban_field_validation', 10, 4 );
 }
