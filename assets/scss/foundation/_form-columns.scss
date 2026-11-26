@@ -1,0 +1,40 @@
+// Multi-column layout for Gravity Forms that run in legacy markup mode.
+//
+// The "Gravity Forms" code snippet forces `gform_enable_legacy_markup`, so GF never loads
+// its grid CSS and the column widths chosen in the form editor (Field Settings -> Appearance)
+// are ignored. GF still prints `data-field-span="1..12"` on every <li class="gfield">, so we
+// rebuild the grid from that attribute.
+//
+// Opt-in per form: Form Settings -> CSS Class Name -> `gf-columns` (GF prints it on the wrapper as `gf-columns_wrapper`).
+// Other forms keep their stacked layout.
+
+$gf-columns-gap: 20px;
+$gf-columns-breakpoint: 640px;
+
+.gform_legacy_markup_wrapper.gf-columns_wrapper ul.gform_fields {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: $gf-columns-gap;
+    align-items: start;
+
+    > li.gfield {
+        grid-column: 1 / -1;
+        min-width: 0;
+        // Reset floats/widths from the legacy ready classes so a stray gf_left_half can't fight the grid.
+        float: none;
+        width: auto;
+        margin-right: 0;
+    }
+
+    @for $span from 1 through 11 {
+        > li.gfield[data-field-span="#{$span}"] {
+            grid-column: span #{$span};
+        }
+    }
+
+    @media only screen and (max-width: $gf-columns-breakpoint) {
+        > li.gfield {
+            grid-column: 1 / -1 !important;
+        }
+    }
+}
