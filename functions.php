@@ -96,14 +96,17 @@ if ( ! function_exists( 'druo_simple_custom_css' ) ) {
             $template_box_min_height = get_field('template_box_min_height');
         }
         // Define default template width.
+        $template_box_width = absint($template_box_width ?? 0);
         if (empty($template_box_width)) {
             $template_box_width = 510;
         }
+        $template_box_min_height = absint($template_box_min_height ?? 0);
         ?>
         <style>
             @media only screen and (min-width: <?php echo $template_box_width + 3; ?>px) {
+                /* The width is !important because the global "CSS Styles" snippet also sets .box-template { width: 510px } and is printed later. */
                 .box-template {
-                    width: <?php echo $template_box_width; ?>px;
+                    width: <?php echo $template_box_width; ?>px !important;
                     <?php if (!empty($template_box_min_height)):?>min-height: <?php echo $template_box_min_height; ?>px;<?php endif; ?>
                     margin: auto;
                     -webkit-box-shadow: rgba(0,0,0,0.15) 0px 3px 15px 6px;
